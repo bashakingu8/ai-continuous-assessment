@@ -9,16 +9,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.database import Base, SessionLocal, engine
+from app.database import ensure_db_ready
 from app.routers import assessments, auth, faculty, student
-from app.seed import seed_initial_data
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        seed_initial_data(db)
+    ensure_db_ready()
     yield
 
 

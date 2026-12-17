@@ -31,8 +31,26 @@ class Base(DeclarativeBase):
     pass
 
 
+_db_ready = False
+
+
+def ensure_db_ready() -> None:
+    """Ensure tables exist and seed data is loaded (idempotent for serverless cold starts)."""
+    global _db_ready
+    if _db_ready:
+        return
+    from app import models  # noqa: F401
+    from app.seed import seed_initial_data
+
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_initial_data(db)
+    _db_ready = True
+
+
 def get_db():
     """FastAPI dependency yielding a scoped SQLAlchemy session."""
+    ensure_db_ready()
     db = SessionLocal()
     try:
         yield db

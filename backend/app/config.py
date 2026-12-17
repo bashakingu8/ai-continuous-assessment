@@ -24,12 +24,18 @@ def _load_dotenv_if_present() -> None:
 _load_dotenv_if_present()
 
 
+def _default_database_url() -> str:
+    if os.getenv("VERCEL"):
+        return "sqlite:////tmp/edu_pulse.db"
+    return "sqlite:///./edu_pulse.db"
+
+
 class Settings:
     """Application settings sourced from environment variables."""
 
     APP_NAME: str = "AI-Powered Instant Learning & Continuous Assessment System"
     APP_VERSION: str = "1.0.0"
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./edu_pulse.db")
+    DATABASE_URL: str = os.getenv("DATABASE_URL") or _default_database_url()
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "auto").lower()
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
