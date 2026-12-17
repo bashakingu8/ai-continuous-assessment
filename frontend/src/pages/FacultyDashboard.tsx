@@ -49,7 +49,9 @@ export function FacultyDashboard() {
 
   // Review Queue state
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("draft");
+  const [trackFilter, setTrackFilter] = useState<string>("all");
+  const [materialFilter, setMaterialFilter] = useState<{ id: number; title: string } | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState<{
@@ -77,9 +79,16 @@ export function FacultyDashboard() {
       .catch(() => setLlmMode("intelligent-fallback"));
   }, []);
 
-  const loadQueue = async () => {
+  const loadQueue = async (
+    overrideStatus?: string,
+    overrideTrack?: string,
+    overrideMaterialId?: number | null
+  ) => {
     try {
-      const data = await api.getReviewQueue(statusFilter, "all");
+      const st = overrideStatus ?? statusFilter;
+      const tr = overrideTrack ?? trackFilter;
+      const mat = overrideMaterialId !== undefined ? overrideMaterialId : materialFilter?.id ?? null;
+      const data = await api.getReviewQueue(st, tr, mat);
       setQuestions(data);
     } catch (e) {
       setBanner({ type: "err", text: e instanceof Error ? e.message : "Failed to load queue" });
@@ -110,7 +119,7 @@ export function FacultyDashboard() {
 
   useEffect(() => {
     loadQueue();
-  }, [statusFilter]);
+  }, [statusFilter, trackFilter, materialFilter]);
 
   const handleIngestAndGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,10 +150,13 @@ export function FacultyDashboard() {
 
       setBanner({
         type: "ok",
-        text: `Ingested (${material.extraction_method}) and generated ${genRes.generated_count} structured MCQs via ${genRes.engine_used}. Review them in the Review Gate!`,
+        text: `Ingested (${material.extraction_method}) and generated ${genRes.generated_count} structured MCQs via ${genRes.engine_used}. Review them below!`,
       });
-      await loadQueue();
+      setMaterialFilter({ id: material.id, title: material.title });
+      setTrackFilter("all");
       setStatusFilter("draft");
+      setSelectedIds(genRes.questions.map((q) => q.id));
+      await loadQueue("draft", "all", material.id);
       setTab("review");
       setQuizTitle(`${title} — Instant Quiz`);
     } catch (err) {
@@ -525,10 +537,26 @@ export function FacultyDashboard() {
           </div>
 
           <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-950">
-            <strong>What is this step?</strong> These are <strong>draft MCQ questions</strong>{" "}
-            generated for you to review before students see them. Check the boxes of questions you
-            want in your quiz, edit or reject any you don&apos;t want, then click{" "}
-            <strong>Publish Timed Quiz</strong>.
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong>What is this step?</strong> These are <strong>draft MCQ questions</strong>{" "}
+                generated for you to review before students see them. Check the boxes of questions
+                you want in your quiz, edit or reject any you don&apos;t want, then click{" "}
+                <strong>Publish Timed Quiz</strong>.
+              </div>
+              {materialFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMaterialFilter(null);
+                    setSelectedIds([]);
+                  }}
+                  className="rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                >
+                  Filtered: &ldquo;{materialFilter.title}&rdquo; • Show All Materials
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Publish Selected Bar */}
@@ -548,6 +576,23 @@ export function FacultyDashboard() {
                   <option value="approved">Approved (Ready to Publish)</option>
                   <option value="published">Published</option>
                   <option value="rejected">Rejected</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">
+                  Filter Track
+                </label>
+                <select
+                  value={trackFilter}
+                  onChange={(e) => setTrackFilter(e.target.value)}
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="all">All Tracks</option>
+                  <option value="academic">Academic</option>
+                  <option value="aptitude">CRT: Aptitude</option>
+                  <option value="reasoning">CRT: Reasoning</option>
+                  <option value="verbal">CRT: Verbal</option>
+                  <option value="coding">CRT: Coding</option>
                 </select>
               </div>
               <div>

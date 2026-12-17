@@ -106,10 +106,13 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  getReviewQueue: (status = "all", track = "all") =>
-    request<QuestionItem[]>(
-      `/api/faculty/review-queue?status=${encodeURIComponent(status)}&track=${encodeURIComponent(track)}`
-    ),
+  getReviewQueue: (status = "all", track = "all", materialId?: number | null) => {
+    const params = new URLSearchParams({ status, track });
+    if (materialId !== undefined && materialId !== null) {
+      params.set("material_id", String(materialId));
+    }
+    return request<QuestionItem[]>(`/api/faculty/review-queue?${params.toString()}`);
+  },
 
   updateQuestion: (
     id: number,
