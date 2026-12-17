@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: edupulse-postgres
+    environment:
+      POSTGRES_USER: edupulse
+      POSTGRES_PASSWORD: edupulse_pass
+      POSTGRES_DB: edupulse_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+
+volumes:
+  pgdata:
