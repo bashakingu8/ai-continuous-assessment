@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ConceptMastery, Question, Quiz, User
+from app.models import AttemptAnswer, AssessmentAttempt, ConceptMastery, Question, Quiz, User
 from app.schemas import StartAttemptResponse, TargetedPracticeRequest
 from app.security import get_current_user
 from app.services.analytics_engine import get_student_analytics
@@ -79,7 +80,14 @@ def generate_targeted_practice_or_reassessment(
         track = sample_mastery.track  # type: ignore[assignment]
     subject = sample_mastery.subject if sample_mastery else "Targeted Remediation"
 
-    # Find candidate questions in bank matching these concepts (prefer unseen or different difficulty)
+    # Find candidate questions in bank matching these concepts (prefer unseen ones)
+    seen_q_ids = set(
+        db.scalars(
+            select(AttemptAnswer.question_id)
+            .join(AssessmentAttempt, AssessmentAttempt.id == AttemptAnswer.attempt_id)
+            .where(AssessmentAttempt.student_id == current_user.id)
+        )
+    )
     candidate_questions = list(
         db.scalars(
             select(Question)
@@ -90,6 +98,11 @@ def generate_targeted_practice_or_reassessment(
             .order_by(Question.id.desc())
         )
     )
+    unseen_candidates = [q for q in candidate_questions if q.id not in seen_q_ids]
+    seen_candidates = [q for q in candidate_questions if q.id in seen_q_ids]
+    random.shuffle(unseen_candidates)
+    random.shuffle(seen_candidates)
+    ordered_candidates = unseen_candidates + seen_candidates
 
     quiz_title = (
         f"Reassessment: {', '.join(target_concepts[:2])}"
@@ -114,8 +127,8 @@ def generate_targeted_practice_or_reassessment(
     db.refresh(quiz)
 
     cloned_questions: List[Question] = []
-    # Clone up to num_questions from bank or generate fresh ones so original standard quizzes stay intact
-    for src in candidate_questions[: max(1, payload.num_questions // 2)]:
+    # Clone up to num_questions//2 from bank and generate fresh ones for variety
+    for src in ordered_candidates[: max(1, payload.num_questions // 2)]:
         clone = Question(
             material_id=src.material_id,
             quiz_id=quiz.id,

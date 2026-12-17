@@ -60,8 +60,7 @@ ai-continuous-assessment/
             ├── LandingLoginPage.tsx
             ├── FacultyDashboard.tsx
             ├── StudentDashboard.tsx
-            ├── QuizPlayerPage.tsx
-            └── PracticeReassessPage.tsx
+            └── QuizPlayerPage.tsx
 ```
 
 ---

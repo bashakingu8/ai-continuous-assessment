@@ -407,6 +407,25 @@ def list_faculty_quizzes(
     return summaries
 
 
+@router.delete("/quizzes/{quiz_id}")
+def delete_faculty_quiz(
+    quiz_id: int,
+    faculty: User = Depends(require_faculty),
+    db: Session = Depends(get_db),
+):
+    """Delete a quiz and unlink its questions back to approved status in the Question Bank."""
+    quiz = db.get(Quiz, quiz_id)
+    if not quiz:
+        raise HTTPException(status_code=404, detail="Quiz not found.")
+    for q in db.scalars(select(Question).where(Question.quiz_id == quiz.id)):
+        q.quiz_id = None
+        if q.status == "published":
+            q.status = "approved"
+    db.delete(quiz)
+    db.commit()
+    return {"deleted": True, "id": quiz_id}
+
+
 @router.get("/analytics")
 def faculty_analytics(
     faculty: User = Depends(require_faculty),

@@ -56,6 +56,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  health: () => request<{ status: string; llm_mode: string }>("/api/health"),
+
   // Auth
   login: (email: string, password: string) =>
     request<AuthResponse>("/api/auth/login", {
@@ -151,6 +153,11 @@ export const api = {
     }),
 
   listFacultyQuizzes: () => request<QuizSummary[]>("/api/faculty/quizzes"),
+
+  deleteQuiz: (quizId: number) =>
+    request<{ deleted: boolean; id: number }>(`/api/faculty/quizzes/${quizId}`, {
+      method: "DELETE",
+    }),
 
   getFacultyAnalytics: () => request<FacultyAnalyticsData>("/api/faculty/analytics"),
 

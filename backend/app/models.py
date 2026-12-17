@@ -74,7 +74,9 @@ class Quiz(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     questions: Mapped[List["Question"]] = relationship(back_populates="quiz")
-    attempts: Mapped[List["AssessmentAttempt"]] = relationship(back_populates="quiz")
+    attempts: Mapped[List["AssessmentAttempt"]] = relationship(
+        back_populates="quiz", cascade="all, delete-orphan"
+    )
 
 
 class Question(Base):

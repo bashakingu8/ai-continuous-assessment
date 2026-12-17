@@ -241,3 +241,10 @@ def test_faculty_ingest_generate_review_publish_and_student_continuous_loop(clie
     fac_analytics = client.get("/api/faculty/analytics", headers=fac_headers).json()
     assert fac_analytics["total_submissions"] >= 4
     assert fac_analytics["published_quizzes_count"] >= 4
+
+    # 9. Verify faculty quiz deletion returns questions to approved status
+    del_resp = client.delete(f"/api/faculty/quizzes/{quiz_id}", headers=fac_headers)
+    assert del_resp.status_code == 200
+    assert del_resp.json()["deleted"] is True
+    approved_qs = client.get("/api/faculty/review-queue?status=approved", headers=fac_headers).json()
+    assert any(q["id"] in q_ids for q in approved_qs)

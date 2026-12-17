@@ -33,32 +33,37 @@ export function QuizPlayerPage({
   const [quizLeaderboard, setQuizLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const autoSubmittedRef = useRef(false);
+  const answersRef = useRef<Record<number, number | null>>({});
+
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
 
   useEffect(() => {
     setResult(initialResult ?? null);
     setAnswers({});
+    answersRef.current = {};
     setRemaining(session?.remaining_seconds ?? 0);
     autoSubmittedRef.current = false;
   }, [session?.attempt_id, initialResult?.attempt_id]);
 
-  // Countdown timer with automatic submission at 0 seconds
+  // Countdown timer tick
   useEffect(() => {
     if (!session || result) return;
     const interval = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          if (!autoSubmittedRef.current) {
-            autoSubmittedRef.current = true;
-            handleSubmit(true);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
+      setRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(interval);
   }, [session?.attempt_id, result]);
+
+  // Trigger auto-submit with latest answersRef when countdown reaches 0
+  useEffect(() => {
+    if (!session || result || remaining > 0) return;
+    if (!autoSubmittedRef.current) {
+      autoSubmittedRef.current = true;
+      handleSubmit(true);
+    }
+  }, [remaining, session?.attempt_id, result]);
 
   useEffect(() => {
     if (result) {
@@ -74,9 +79,10 @@ export function QuizPlayerPage({
     setSubmitting(true);
     setError(null);
     try {
+      const currentAnswers = answersRef.current;
       const payload = session.questions.map((q) => ({
         question_id: q.id,
-        selected_option: answers[q.id] ?? null,
+        selected_option: currentAnswers[q.id] ?? null,
       }));
       const res = await api.submitAttempt(session.attempt_id, payload, autoSubmitted);
       setResult(res);

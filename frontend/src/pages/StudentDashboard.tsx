@@ -54,8 +54,12 @@ export function StudentDashboard({
       setQuizzes(qz);
       setDashboard(dash);
       setLeaderboard(lb);
-      if (dash.weak_concepts.length > 0 && selectedConcepts.length === 0) {
+      if (dash.weak_concepts.length > 0) {
         setSelectedConcepts(dash.weak_concepts.map((w) => w.concept));
+      } else {
+        setSelectedConcepts((prev) =>
+          prev.filter((c) => dash.all_concepts.some((ac) => ac.concept === c))
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard");
@@ -79,12 +83,16 @@ export function StudentDashboard({
     }
   };
 
-  const handleLaunchFocused = async (mode: "practice" | "reassessment") => {
+  const handleLaunchFocused = async (
+    mode: "practice" | "reassessment",
+    overrideConcepts?: string[]
+  ) => {
     setError(null);
     setBusy(true);
     try {
+      const targetList = overrideConcepts ?? selectedConcepts;
       const session = await api.generatePracticeOrReassessment({
-        concepts: selectedConcepts.length > 0 ? selectedConcepts : undefined,
+        concepts: targetList.length > 0 ? targetList : undefined,
         num_questions: 4,
         mode,
       });
@@ -114,7 +122,12 @@ export function StudentDashboard({
           </div>
           {dashboard.weak_concepts.length > 0 && (
             <button
-              onClick={() => handleLaunchFocused("practice")}
+              onClick={() =>
+                handleLaunchFocused(
+                  "practice",
+                  dashboard.weak_concepts.map((w) => w.concept)
+                )
+              }
               disabled={busy}
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
