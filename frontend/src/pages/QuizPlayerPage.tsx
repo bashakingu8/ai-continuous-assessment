@@ -299,19 +299,32 @@ export function QuizPlayerPage({
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="mb-1 flex items-center gap-2">
-            <TrackBadge track={session.track} />
-            <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-700">
-              {session.attempt_mode}
-            </span>
-          </div>
-          <h1 className="text-xl font-extrabold text-slate-900">{session.quiz_title}</h1>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm("Go back to Student Dashboard? Unsubmitted answers will not be saved.")) {
+              onBackToDashboard();
+            }
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Dashboard
+        </button>
         <div className="text-xs font-semibold text-slate-600">
           Answered {answeredCount} / {session.questions.length}
         </div>
+      </div>
+
+      <div>
+        <div className="mb-1 flex items-center gap-2">
+          <TrackBadge track={session.track} />
+          <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-700">
+            {session.attempt_mode}
+          </span>
+        </div>
+        <h1 className="text-xl font-extrabold text-slate-900">{session.quiz_title}</h1>
       </div>
 
       <TimerBar remainingSeconds={remaining} totalSeconds={session.duration_seconds} />

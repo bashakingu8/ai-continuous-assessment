@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
+  ArrowLeft,
   BarChart3,
   Check,
   CheckCircle2,
@@ -67,6 +68,14 @@ export function FacultyDashboard() {
   // Quizzes & Analytics
   const [quizzes, setQuizzes] = useState<QuizSummary[]>([]);
   const [analytics, setAnalytics] = useState<FacultyAnalyticsData | null>(null);
+  const [llmMode, setLlmMode] = useState<string>("checking...");
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((d) => setLlmMode(d.llm_mode || "intelligent-fallback"))
+      .catch(() => setLlmMode("intelligent-fallback"));
+  }, []);
 
   const loadQueue = async () => {
     try {
@@ -496,6 +505,32 @@ export function FacultyDashboard() {
       {/* TAB 2: FACULTY REVIEW GATE */}
       {tab === "review" && (
         <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setTab("ingest")}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Ingest &amp; Generate
+            </button>
+            <div className="text-xs text-slate-500">
+              AI Engine:{" "}
+              <strong className="text-slate-700">
+                {llmMode === "intelligent-fallback"
+                  ? "Offline Smart Bank (Add GEMINI_API_KEY in backend/.env for live LLM)"
+                  : llmMode}
+              </strong>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-950">
+            <strong>What is this step?</strong> These are <strong>draft MCQ questions</strong>{" "}
+            generated for you to review before students see them. Check the boxes of questions you
+            want in your quiz, edit or reject any you don&apos;t want, then click{" "}
+            <strong>Publish Timed Quiz</strong>.
+          </div>
+
           {/* Publish Selected Bar */}
           <div className="card-surface flex flex-wrap items-end justify-between gap-4 p-5">
             <div className="flex flex-wrap items-center gap-3">
@@ -542,13 +577,29 @@ export function FacultyDashboard() {
               </div>
             </div>
 
-            <button
-              onClick={handlePublishQuiz}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Publish Timed Quiz ({selectedIds.length} selected)
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const selectable = questions
+                    .filter((q) => q.status !== "rejected")
+                    .map((q) => q.id);
+                  setSelectedIds(
+                    selectedIds.length === selectable.length ? [] : selectable
+                  );
+                }}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                {selectedIds.length > 0 ? "Clear Selection" : "Select All Visible"}
+              </button>
+              <button
+                onClick={handlePublishQuiz}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Publish Timed Quiz ({selectedIds.length} selected)
+              </button>
+            </div>
           </div>
 
           {/* Question Cards */}
@@ -734,7 +785,16 @@ export function FacultyDashboard() {
 
       {/* TAB 3: PUBLISHED QUIZZES */}
       {tab === "quizzes" && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() => setTab("review")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Review Gate
+          </button>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {quizzes.map((qz) => (
             <div key={qz.id} className="card-surface p-5">
               <div className="mb-2 flex items-center justify-between">
@@ -753,12 +813,21 @@ export function FacultyDashboard() {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
 
       {/* TAB 4: CLASS ANALYTICS */}
       {tab === "analytics" && analytics && (
         <div className="space-y-6">
+          <button
+            type="button"
+            onClick={() => setTab("quizzes")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Published Quizzes
+          </button>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               { label: "Enrolled Students", val: analytics.total_students },

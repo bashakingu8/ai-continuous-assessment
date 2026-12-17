@@ -125,7 +125,7 @@ def _call_openai(prompt: str, default_track: TrackType) -> List[GeneratedMCQSche
     return parse_and_validate_mcqs(content, default_track=default_track)
 
 
-# Curated fallback templates per track so instant offline generation is always realistic & pedagogically sound
+# Curated fallback banks so offline generation produces authentic, non-repetitive MCQs
 _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
     "aptitude": [
         {
@@ -137,6 +137,14 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             "explanation": "Percentage increase = ((65 - 50) / 50) * 100 = (15 / 50) * 100 = 30%.",
         },
         {
+            "difficulty": "Easy",
+            "concept": "Averages",
+            "question": "The average score of 5 students is 72. If a 6th student scores 90, what is the new class average?",
+            "options": ["74", "75", "76", "78"],
+            "correct_option": 1,
+            "explanation": "Total = 5 * 72 + 90 = 360 + 90 = 450. New average = 450 / 6 = 75.",
+        },
+        {
             "difficulty": "Medium",
             "concept": "Time, Speed & Distance",
             "question": "A train 180 m long passes a signal pole in 9 seconds. What is its speed in km/h?",
@@ -145,12 +153,28 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             "explanation": "Speed = 180 / 9 = 20 m/s. Converting to km/h: 20 * (18 / 5) = 72 km/h.",
         },
         {
+            "difficulty": "Medium",
+            "concept": "Time & Work",
+            "question": "A can complete a project in 10 days and B in 15 days. Working together, in how many days will they finish?",
+            "options": ["5 days", "6 days", "7 days", "8 days"],
+            "correct_option": 1,
+            "explanation": "Combined rate = 1/10 + 1/15 = 5/30 = 1/6 per day, so 6 days.",
+        },
+        {
             "difficulty": "Hard",
             "concept": "Profit, Loss & Mixtures",
             "question": "Two vessels contain milk and water in ratios 3:1 and 5:3. In what ratio should they be mixed to obtain a 2:1 mixture?",
             "options": ["1:2", "2:1", "3:4", "4:3"],
             "correct_option": 0,
             "explanation": "Milk fractions are 3/4 and 5/8; target is 2/3. By alligation: (2/3 - 5/8) : (3/4 - 2/3) = 1/24 : 1/12 = 1:2.",
+        },
+        {
+            "difficulty": "Hard",
+            "concept": "Permutations & Probability",
+            "question": "From a group of 4 boys and 3 girls, in how many ways can a committee of 3 be formed with at least 1 girl?",
+            "options": ["25", "30", "31", "35"],
+            "correct_option": 2,
+            "explanation": "Total ways C(7,3) = 35 minus all-boys ways C(4,3) = 4 gives 35 - 4 = 31.",
         },
     ],
     "reasoning": [
@@ -163,6 +187,14 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             "explanation": "Each term is multiplied by 3: 81 * 3 = 243.",
         },
         {
+            "difficulty": "Easy",
+            "concept": "Coding & Decoding",
+            "question": "If 'LOGIC' is coded as 'MPHID' (each letter shifted +1), how is 'BRAIN' coded?",
+            "options": ["CSBJO", "CSBKO", "CRBJO", "DTBJO"],
+            "correct_option": 0,
+            "explanation": "Shifting each letter forward by 1: B->C, R->S, A->B, I->J, N->O gives 'CSBJO'.",
+        },
+        {
             "difficulty": "Medium",
             "concept": "Syllogisms & Deduction",
             "question": "Statements: All models are algorithms. Some algorithms are neural networks. Conclusion I: Some models are neural networks. Conclusion II: Some algorithms are models.",
@@ -171,12 +203,33 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             "explanation": "Since all models are algorithms, it necessarily follows that some algorithms are models (Conclusion II). Conclusion I is only a possibility.",
         },
         {
+            "difficulty": "Medium",
+            "concept": "Direction Sense",
+            "question": "Ravi walks 10 m North, turns Right and walks 15 m, then turns Right and walks 10 m. How far and in which direction is he from the start?",
+            "options": ["15 m East", "15 m West", "10 m North", "25 m South"],
+            "correct_option": 0,
+            "explanation": "10 m North and 10 m South cancel vertically; he moved 15 m East.",
+        },
+        {
             "difficulty": "Hard",
             "concept": "Blood Relations & Seating",
             "question": "Six students A, B, C, D, E, F sit in a circle facing center. B is between F and C. A is between E and D. F is to the immediate left of D. Who sits opposite to F?",
             "options": ["A", "B", "C", "E"],
             "correct_option": 3,
             "explanation": "Clockwise order is D-F-B-C-E-A (or reverse). In a 6-seat circle, E is 3 places away from F, hence opposite F.",
+        },
+        {
+            "difficulty": "Hard",
+            "concept": "Data Sufficiency",
+            "question": "Is integer X even? Statement I: X + Y is odd. Statement II: 2X + Y is even.",
+            "options": [
+                "Statement I alone is sufficient",
+                "Statement II alone is sufficient",
+                "Both I and II together are sufficient",
+                "Neither statement is sufficient",
+            ],
+            "correct_option": 2,
+            "explanation": "From II, 2X + Y is even => Y must be even. Substituting even Y into I (X + Y is odd) forces X to be odd, answering 'No' definitively.",
         },
     ],
     "verbal": [
@@ -187,6 +240,14 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             "options": ["Aggravate", "Alleviate", "Fabricate", "Procrastinate"],
             "correct_option": 1,
             "explanation": "'Mitigate' means to make less severe or painful, which matches 'alleviate'.",
+        },
+        {
+            "difficulty": "Easy",
+            "concept": "Antonyms & Vocabulary",
+            "question": "Choose the word most opposite in meaning to 'PRAGMATIC':",
+            "options": ["Practical", "Idealistic", "Realistic", "Efficient"],
+            "correct_option": 1,
+            "explanation": "'Pragmatic' means dealing with things practically; its opposite is 'idealistic'.",
         },
         {
             "difficulty": "Medium",
@@ -200,6 +261,14 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             ],
             "correct_option": 1,
             "explanation": "With 'neither...nor', the verb agrees with the nearer subject ('students', plural -> 'were').",
+        },
+        {
+            "difficulty": "Medium",
+            "concept": "Prepositions & Idioms",
+            "question": "Choose the correct option to complete: 'The committee decided to ______ the meeting until next Monday.'",
+            "options": ["call off", "put off", "look into", "carry out"],
+            "correct_option": 1,
+            "explanation": "'Put off' means to postpone, whereas 'call off' means to cancel permanently.",
         },
         {
             "difficulty": "Hard",
@@ -225,12 +294,28 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
             "explanation": "Binary search halves the search interval at each comparison, giving O(log N) complexity.",
         },
         {
+            "difficulty": "Easy",
+            "concept": "Stacks & Queues",
+            "question": "Which data structure follows the Last-In, First-Out (LIFO) principle and is used to manage function call frames?",
+            "options": ["Queue", "Stack", "Priority Queue", "Hash Table"],
+            "correct_option": 1,
+            "explanation": "A Stack pushes and pops from the top (LIFO), matching the runtime call stack.",
+        },
+        {
             "difficulty": "Medium",
             "concept": "Data Structures & Hashing",
             "question": "Which data structure provides O(1) average lookup and is ideal for detecting duplicates in a single pass?",
             "options": ["Linked List", "Binary Search Tree", "Hash Set", "Min Heap"],
             "correct_option": 2,
             "explanation": "A Hash Set supports expected O(1) insertion and membership checks.",
+        },
+        {
+            "difficulty": "Medium",
+            "concept": "Sorting Algorithms",
+            "question": "Which sorting algorithm guarantees O(N log N) worst-case time complexity and is stable?",
+            "options": ["Quick Sort", "Merge Sort", "Selection Sort", "Heap Sort"],
+            "correct_option": 1,
+            "explanation": "Merge Sort always runs in O(N log N) time and preserves the relative order of equal keys (stable).",
         },
         {
             "difficulty": "Hard",
@@ -243,6 +328,152 @@ _TRACK_FALLBACK_BANK: Dict[str, List[Dict[str, Any]]] = {
     ],
 }
 
+_ACADEMIC_TOPIC_BANKS: List[Tuple[Tuple[str, ...], List[Dict[str, Any]]]] = [
+    (
+        ("decision tree", "entropy", "gini", "random forest", "pruning"),
+        [
+            {
+                "difficulty": "Easy",
+                "concept": "Entropy & Impurity",
+                "question": "What does an Entropy value of 0 at a Decision Tree node indicate?",
+                "options": [
+                    "Equal split between all classes",
+                    "The node is pure and all samples belong to a single class",
+                    "The tree has reached maximum overfitting",
+                    "Missing values exist in the feature column",
+                ],
+                "correct_option": 1,
+                "explanation": "Zero entropy means zero uncertainty — every sample at that node shares the same target label.",
+            },
+            {
+                "difficulty": "Easy",
+                "concept": "Information Gain",
+                "question": "How does the ID3 / C4.5 algorithm choose which feature to split on at each node?",
+                "options": [
+                    "Selects the feature with highest Information Gain",
+                    "Selects the feature with highest Entropy after splitting",
+                    "Always splits alphabetically by column name",
+                    "Selects the feature with the fewest unique values only",
+                ],
+                "correct_option": 0,
+                "explanation": "Information Gain measures the reduction in entropy achieved by splitting on a feature; higher gain is preferred.",
+            },
+            {
+                "difficulty": "Medium",
+                "concept": "Tree Pruning",
+                "question": "Why is pruning applied to a fully grown Decision Tree?",
+                "options": [
+                    "To increase training accuracy to 100%",
+                    "To remove low-gain branches and prevent overfitting on noise",
+                    "To convert classification trees into linear regression",
+                    "To eliminate the root node",
+                ],
+                "correct_option": 1,
+                "explanation": "Unpruned trees memorize noise in training data; pruning trades a small training-score drop for better generalization.",
+            },
+            {
+                "difficulty": "Medium",
+                "concept": "Gini Impurity",
+                "question": "For a binary node with 50% positive and 50% negative samples, what is the Gini Impurity?",
+                "options": ["0.0", "0.25", "0.5", "1.0"],
+                "correct_option": 2,
+                "explanation": "Gini = 1 - (0.5^2 + 0.5^2) = 1 - (0.25 + 0.25) = 0.5 (maximum binary impurity).",
+            },
+            {
+                "difficulty": "Hard",
+                "concept": "Random Forests & Bagging",
+                "question": "How does Random Forest reduce the high variance of individual Decision Trees?",
+                "options": [
+                    "By training all trees sequentially on misclassified weights (boosting)",
+                    "By training each tree on a bootstrap sample with random feature subsets at splits and averaging predictions",
+                    "By forcing every tree to have depth 1",
+                    "By sharing identical weights across all leaves",
+                ],
+                "correct_option": 1,
+                "explanation": "Bootstrap aggregating (bagging) plus random feature subspacing decorrelates trees, lowering ensemble variance.",
+            },
+        ],
+    ),
+    (
+        ("dbms", "normalization", "acid", "sql", "1nf", "2nf", "3nf", "transaction"),
+        [
+            {
+                "difficulty": "Easy",
+                "concept": "ACID Properties",
+                "question": "In DBMS transactions, what does the 'A' (Atomicity) property guarantee?",
+                "options": [
+                    "Data is encrypted at rest",
+                    "Either all operations of a transaction succeed together or none take effect",
+                    "Concurrent transactions always run one by one",
+                    "Tables have atomic primary keys only",
+                ],
+                "correct_option": 1,
+                "explanation": "Atomicity ensures 'all-or-nothing' execution via rollback if any step fails.",
+            },
+            {
+                "difficulty": "Medium",
+                "concept": "Normalization Forms",
+                "question": "Which anomaly is specifically eliminated when converting a relation from 2NF to Third Normal Form (3NF)?",
+                "options": [
+                    "Multi-valued attributes",
+                    "Partial functional dependency",
+                    "Transitive dependency of non-key attributes on the primary key",
+                    "Missing foreign key indexes",
+                ],
+                "correct_option": 2,
+                "explanation": "2NF removes partial dependencies; 3NF removes transitive dependencies (A -> B -> C).",
+            },
+            {
+                "difficulty": "Hard",
+                "concept": "Concurrency & Isolation",
+                "question": "Which transaction isolation anomaly occurs when a transaction re-executes a range query and sees newly inserted rows committed by another transaction?",
+                "options": ["Dirty Read", "Lost Update", "Phantom Read", "Deadlock"],
+                "correct_option": 2,
+                "explanation": "A Phantom Read happens when new rows matching a WHERE condition are inserted and committed mid-transaction.",
+            },
+        ],
+    ),
+    (
+        ("neural", "deep learning", "backpropagation", "cnn", "transformer", "activation"),
+        [
+            {
+                "difficulty": "Easy",
+                "concept": "Activation Functions",
+                "question": "Why are non-linear activation functions (like ReLU) essential in hidden layers of a neural network?",
+                "options": [
+                    "Without non-linearity, stacked layers collapse into a single linear transformation",
+                    "They reduce GPU memory usage by half",
+                    "They eliminate the need for training labels",
+                    "They force all outputs to be negative",
+                ],
+                "correct_option": 0,
+                "explanation": "A composition of linear matrices is still linear; non-linear activations allow learning complex decision boundaries.",
+            },
+            {
+                "difficulty": "Medium",
+                "concept": "Backpropagation",
+                "question": "Which calculus rule enables Backpropagation to compute gradients from the output loss backward to early layers?",
+                "options": ["Bayes' Theorem", "Chain Rule", "L'Hopital's Rule", "Simpson's Rule"],
+                "correct_option": 1,
+                "explanation": "The Chain Rule decomposes dL/dW across nested layer activations efficiently.",
+            },
+            {
+                "difficulty": "Hard",
+                "concept": "Gradient Vanishing",
+                "question": "Why does ReLU help mitigate the vanishing gradient problem compared to Sigmoid in deep networks?",
+                "options": [
+                    "ReLU has a constant gradient of 1 for positive inputs instead of saturating near 0",
+                    "ReLU outputs probabilities between 0 and 1",
+                    "ReLU removes the bias term from every layer",
+                    "ReLU doubles the learning rate automatically",
+                ],
+                "correct_option": 0,
+                "explanation": "Sigmoid's derivative maxes at 0.25 and approaches 0 at extremes, whereas ReLU maintains derivative 1 for x > 0.",
+            },
+        ],
+    ),
+]
+
 
 def _synthesize_academic_mcq(
     sentence: str,
@@ -253,54 +484,62 @@ def _synthesize_academic_mcq(
     idx: int,
     all_concepts: List[str],
 ) -> GeneratedMCQSchema:
-    """Create a grounded academic MCQ directly from an extracted sentence and concept."""
+    """Create a clean, readable comprehension MCQ grounded in the uploaded lecture text."""
     clean_sent = sentence.strip().rstrip(".")
-    distractors = [c for c in all_concepts if c.lower() != concept.lower()]
-    while len(distractors) < 3:
-        defaults = [
-            "Heuristic Pruning",
-            "Static Thresholding",
-            "Unregularized Memorization",
-            "Sequential Polling",
-        ]
-        for d in defaults:
-            if d not in distractors and d.lower() != concept.lower():
-                distractors.append(d)
+    # Extract meaningful keywords from the sentence for clean fill-in-the-blank or concept identification
+    words = re.findall(r"\b[A-Za-z][A-Za-z0-9-]{3,}\b", clean_sent)
+    stop = {
+        "that", "this", "with", "from", "into", "which", "where", "when", "they", "their",
+        "there", "these", "those", "have", "been", "were", "will", "would", "could", "should",
+        "about", "between", "through", "during", "while", "using", "based", "more", "most",
+        "such", "only", "also", "other", "than", "then", "into", "each", "some", "many",
+    }
+    keywords = [w for w in words if w.lower() not in stop and w.lower() != subject.lower()]
+    target_term = keywords[-1] if keywords else concept
 
-    if difficulty == "Easy":
-        question = f"In {subject}, which concept is directly described by: \"{clean_sent[:180]}\"?"
-        options = [concept, distractors[0], distractors[1], distractors[2]]
+    distractors = [c for c in all_concepts if c.lower() != target_term.lower() and c.lower() != concept.lower()]
+    generic_pool = [
+        "Linear Approximation",
+        "Random Sampling",
+        "Manual Indexing",
+        "Fixed Partitioning",
+        "Unweighted Averaging",
+    ]
+    for g in generic_pool:
+        if len(distractors) >= 3:
+            break
+        if g.lower() != target_term.lower():
+            distractors.append(g)
+
+    if difficulty == "Easy" and len(clean_sent) > 35 and target_term in clean_sent:
+        blanked = re.sub(rf"\b{re.escape(target_term)}\b", "______", clean_sent, count=1)
+        question = f"Complete the statement from {subject}: \"{blanked[:190]}.\""
+        options = [target_term, distractors[0], distractors[1], distractors[2]]
         correct_idx = 0
-        explanation = f"The excerpt specifically defines and characterizes '{concept}' within {subject}."
+        explanation = f"From the lecture material: \"{clean_sent[:180]}.\""
     elif difficulty == "Medium":
-        question = f"When applying {concept} in {subject}, which statement accurately reflects the lecture material?"
-        summary_opt = clean_sent[:140] + ("..." if len(clean_sent) > 140 else "")
+        question = f"According to the {subject} material on {concept}, which statement is accurate?"
+        summary_opt = clean_sent[:150] + ("..." if len(clean_sent) > 150 else "")
         options = [
-            f"It operates independently of {subject} constraints",
+            f"{concept} cannot be applied within {subject}.",
             summary_opt,
-            f"It replaces all evaluation metrics with {distractors[0]}",
-            f"It only applies when {distractors[1]} fails completely",
+            f"{concept} works only when {distractors[0]} is disabled.",
+            f"{concept} is identical to {distractors[1]} in every scenario.",
         ]
         correct_idx = 1
-        explanation = f"According to the source material on {concept}: {summary_opt}"
+        explanation = f"The source notes state: \"{summary_opt}\""
     else:
-        question = (
-            f"A student struggles with '{concept}' while studying {subject}. "
-            f"Which diagnostic insight aligns best with the material?"
-        )
+        question = f"Which conclusion is directly supported by this excerpt on {concept} in {subject}?"
+        summary_opt = clean_sent[:140] + ("..." if len(clean_sent) > 140 else "")
         options = [
-            f"Ignore {concept} and focus exclusively on {distractors[0]}",
-            f"Increase raw memorization without testing {concept}",
-            f"Targeted practice on '{concept}' followed by reassessment verifies mastery of: {clean_sent[:90]}",
-            f"Treat {concept} and {distractors[1]} as identical operations",
+            f"It contradicts core principles of {subject}.",
+            f"It applies only to {distractors[0]} and never to {concept}.",
+            summary_opt,
+            f"It removes the need to evaluate {concept}.",
         ]
         correct_idx = 2
-        explanation = (
-            f"Continuous assessment isolates weak concepts like '{concept}' so targeted practice and "
-            "reassessment close the gap effectively."
-        )
+        explanation = f"Key takeaway from the material: \"{summary_opt}\""
 
-    # Rotate options deterministically based on idx so correct answers aren't always in the same slot
     shift = idx % 4
     rotated = options[-shift:] + options[:-shift] if shift else options
     new_correct = (correct_idx + shift) % 4
@@ -314,6 +553,27 @@ def _synthesize_academic_mcq(
         concept=concept[:100],
         track=track,
     )
+
+
+def _select_curated_bank(track: TrackType, subject: str, full_text: str) -> List[Dict[str, Any]]:
+    """Pick the best matching curated offline bank based on track and topic keywords."""
+    haystack = f"{subject} {full_text}".lower()
+    if track in _TRACK_FALLBACK_BANK:
+        return _TRACK_FALLBACK_BANK[track]
+    # Check if user typed a CRT topic while leaving track='academic'
+    if any(k in haystack for k in ("reasoning", "syllogism", "blood relation", "number series")):
+        return _TRACK_FALLBACK_BANK["reasoning"]
+    if any(k in haystack for k in ("aptitude", "percentage", "time and work", "probability")):
+        return _TRACK_FALLBACK_BANK["aptitude"]
+    if any(k in haystack for k in ("verbal", "synonym", "antonym", "grammar")):
+        return _TRACK_FALLBACK_BANK["verbal"]
+    if any(k in haystack for k in ("coding", "dsa", "algorithm", "knapsack", "binary search")):
+        return _TRACK_FALLBACK_BANK["coding"]
+    # Check academic CS/AI topic banks
+    for keywords, bank in _ACADEMIC_TOPIC_BANKS:
+        if any(kw in haystack for kw in keywords):
+            return bank
+    return []
 
 
 def _generate_fallback_mcqs(
@@ -334,9 +594,8 @@ def _generate_fallback_mcqs(
     ]
     if not sentences:
         sentences = [
-            f"{subject} involves systematic problem solving, core principles, and analytical evaluation.",
-            f"Understanding key concepts in {subject} improves accuracy under timed assessments.",
-            f"Continuous practice and error analysis strengthen mastery across {subject} topics.",
+            f"{subject} involves structured problem solving and analytical evaluation.",
+            f"Mastering core principles in {subject} improves accuracy under timed assessments.",
         ]
 
     concepts = extract_candidate_concepts(full_text, fallback_subject=subject)
@@ -344,14 +603,25 @@ def _generate_fallback_mcqs(
         ["Easy"] * easy_count + ["Medium"] * medium_count + ["Hard"] * hard_count
     )
 
+    curated_bank = _select_curated_bank(track, subject, full_text)
+    used_curated_indices: set[int] = set()
     results: List[GeneratedMCQSchema] = []
-    track_bank = _TRACK_FALLBACK_BANK.get(track, [])
 
     for idx, diff in enumerate(difficulty_plan):
-        # For CRT tracks, blend curated track items with content-grounded items
-        if track in _TRACK_FALLBACK_BANK and idx < len(track_bank):
-            matching = [item for item in track_bank if item["difficulty"] == diff]
-            chosen = matching[0] if matching else track_bank[idx % len(track_bank)]
+        chosen_idx = None
+        for b_idx, item in enumerate(curated_bank):
+            if b_idx not in used_curated_indices and item["difficulty"] == diff:
+                chosen_idx = b_idx
+                break
+        if chosen_idx is None:
+            for b_idx in range(len(curated_bank)):
+                if b_idx not in used_curated_indices:
+                    chosen_idx = b_idx
+                    break
+
+        if chosen_idx is not None:
+            used_curated_indices.add(chosen_idx)
+            chosen = curated_bank[chosen_idx]
             results.append(
                 GeneratedMCQSchema(
                     question=chosen["question"],
