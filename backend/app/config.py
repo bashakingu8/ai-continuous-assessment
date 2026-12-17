@@ -30,12 +30,22 @@ def _default_database_url() -> str:
     return "sqlite:///./edu_pulse.db"
 
 
+def _normalize_database_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg2://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://") :]
+    return url
+
+
 class Settings:
     """Application settings sourced from environment variables."""
 
     APP_NAME: str = "AI-Powered Instant Learning & Continuous Assessment System"
     APP_VERSION: str = "1.0.0"
-    DATABASE_URL: str = os.getenv("DATABASE_URL") or _default_database_url()
+    DATABASE_URL: str = _normalize_database_url(
+        os.getenv("DATABASE_URL") or _default_database_url()
+    )
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "auto").lower()
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
