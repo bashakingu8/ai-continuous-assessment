@@ -283,7 +283,7 @@ export function LandingLoginPage() {
                 >
                   <GraduationCap className="h-4 w-4 shrink-0 text-slate-500" />
                   <div>
-                    <div>Student (Arshad)</div>
+                    <div>Student (Basha)</div>
                     <div className="text-[10px] font-normal text-slate-500">23F11A3348</div>
                   </div>
                 </button>
