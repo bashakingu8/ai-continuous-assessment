@@ -62,6 +62,13 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
+## One-Click Cloud Deployment (Shareable Link for Friends)
+This repository includes a `render.yaml` Blueprint that builds the React frontend and serves the full-stack app from FastAPI on a single public HTTPS URL:
+1. Open [Render Blueprint Deploy](https://render.com/deploy?repo=https://github.com/bashakingu8/ai-continuous-assessment).
+2. Sign in with GitHub (`bashakingu8`) and click **Apply** — Render builds and launches `edupulse-ai-batch18` automatically.
+
+---
+
 ## Running Tests
 ```bash
 cd backend
